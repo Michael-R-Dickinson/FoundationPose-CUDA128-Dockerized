@@ -17,7 +17,9 @@ cmake .. \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH}" \
   -DPython3_ROOT_DIR="${CONDA_PREFIX}" \
-  -DPYBIND11_PYTHON_EXECUTABLE="${CONDA_PREFIX}/bin/python"
+  -DPYBIND11_PYTHON_EXECUTABLE="${CONDA_PREFIX}/bin/python" \
+  -DCMAKE_C_COMPILER="${CC:-gcc}" \
+  -DCMAKE_CXX_COMPILER="${CXX:-g++}"
 cmake --build . -j"$(nproc)"
 
 cd "${PROJ_ROOT}"

@@ -13,7 +13,7 @@ from scipy.interpolate import griddata
 
 def so3_exp_map(log_rotation):
     """Map axis-angle log rotation to (B,3,3) rotation matrix."""
-    return _kgc.angle_axis_to_rotation_matrix(log_rotation)[..., :3, :3]
+    return _kgc.axis_angle_to_rotation_matrix(log_rotation)[..., :3, :3]
 
 def rotation_6d_to_matrix(d6):
     """Convert 6D rotation representation to (B,3,3) rotation matrix."""
@@ -23,7 +23,7 @@ def se3_exp_map(log_transform):
     """Map [trans(3), axis_angle(3)] to (B,4,4) SE3 homogeneous matrix."""
     trans = log_transform[..., :3]
     rot_aa = log_transform[..., 3:6]
-    T = _kgc.angle_axis_to_rotation_matrix(rot_aa).clone()
+    T = _kgc.axis_angle_to_rotation_matrix(rot_aa).clone()
     T[..., :3, 3] = trans
     return T
 import nvdiffrast.torch as dr

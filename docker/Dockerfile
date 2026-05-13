@@ -6,7 +6,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 # ── System packages ──────────────────────────────────────────────────────────
 RUN apt-get update --fix-missing && apt-get install -y \
     wget bzip2 ca-certificates curl git vim tmux \
-    g++ gcc build-essential cmake checkinstall gfortran \
+    g++ gcc g++-12 gcc-12 build-essential cmake checkinstall gfortran \
     libjpeg-dev libtiff-dev pkg-config yasm \
     libavcodec-dev libavformat-dev libswscale-dev libdc1394-dev \
     libxine2-dev libv4l-dev \
@@ -21,11 +21,11 @@ RUN apt-get update --fix-missing && apt-get install -y \
     libgles2-mesa-dev libegl1-mesa-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# ── Miniconda ────────────────────────────────────────────────────────────────
+# ── Miniforge (conda-forge only, no Anaconda TOS) ────────────────────────────
 SHELL ["/bin/bash", "--login", "-c"]
-RUN wget --quiet https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O /miniconda.sh && \
-    bash /miniconda.sh -b -p /opt/conda && \
-    rm /miniconda.sh && \
+RUN wget --quiet https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -O /miniforge.sh && \
+    bash /miniforge.sh -b -p /opt/conda && \
+    rm /miniforge.sh && \
     /opt/conda/bin/conda init bash
 ENV PATH=/opt/conda/bin:$PATH
 
@@ -38,7 +38,13 @@ ENV PATH=/opt/conda/envs/foundationpose/bin:$PATH
 # ── CUDA environment ──────────────────────────────────────────────────────────
 ENV CUDA_HOME=/usr/local/cuda
 ENV PATH=$CUDA_HOME/bin:$PATH
-ENV LD_LIBRARY_PATH=$CUDA_HOME/lib64:$LD_LIBRARY_PATH
+ENV LD_LIBRARY_PATH=/opt/conda/envs/foundationpose/lib:$CUDA_HOME/lib64:$LD_LIBRARY_PATH
+# conda's cxx-compiler can install GCC 14 which CUDA 12.8 rejects (max < 14)
+# Pin to system GCC 12 for all CUDA extension builds
+ENV CC=/usr/bin/gcc-12
+ENV CXX=/usr/bin/g++-12
+# No GPU during docker build — explicitly target Blackwell (10.0) + recent archs
+ENV TORCH_CUDA_ARCH_LIST="8.6;8.9;9.0;10.0+PTX"
 
 # ── PyTorch 2.8.0 + CUDA 12.8 ────────────────────────────────────────────────
 RUN pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128

@@ -42,7 +42,6 @@ def main() -> int:
 
   # --- Core imports (same chain as run_demo / estimater) ---
   modules = [
-    "pytorch3d",
     "nvdiffrast.torch",
     "trimesh",
     "open3d",
