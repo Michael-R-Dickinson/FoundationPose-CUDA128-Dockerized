@@ -17,6 +17,7 @@ services:
       - NVIDIA_DISABLE_REQUIRE=1
       - DISPLAY=${DISPLAY:-:0}
       - OPENCV_IO_ENABLE_OPENEXR=1
+      - LD_LIBRARY_PATH=/opt/conda/envs/foundationpose/lib:/usr/local/cuda/lib64
     volumes:
       - ..:/workspace/FoundationPose
       - /tmp/.X11-unix:/tmp/.X11-unix

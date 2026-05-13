@@ -35,12 +35,11 @@ RUN conda env create -f /tmp/environment.yml && conda clean -afy
 ENV CONDA_DEFAULT_ENV=foundationpose
 ENV PATH=/opt/conda/envs/foundationpose/bin:$PATH
 
-# ── CUDA environment ──────────────────────────────────────────────────────────
+# ── Build-time ENV (needed by nvcc / extension builds) ───────────────────────
 ENV CUDA_HOME=/usr/local/cuda
 ENV PATH=$CUDA_HOME/bin:$PATH
-ENV LD_LIBRARY_PATH=/opt/conda/envs/foundationpose/lib:$CUDA_HOME/lib64:$LD_LIBRARY_PATH
-# conda's cxx-compiler can install GCC 14 which CUDA 12.8 rejects (max < 14)
-# Pin to system GCC 12 for all CUDA extension builds
+ENV LD_LIBRARY_PATH=$CUDA_HOME/lib64:$LD_LIBRARY_PATH
+# conda's cxx-compiler installs GCC 14; CUDA 12.8 requires < 14 — pin to 12
 ENV CC=/usr/bin/gcc-12
 ENV CXX=/usr/bin/g++-12
 # No GPU during docker build — explicitly target Blackwell (10.0) + recent archs
@@ -60,7 +59,9 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt && \
     pip install "warp-lang>=1.5"
 
-# ── Runtime config ────────────────────────────────────────────────────────────
+# ── Runtime-only ENV (after all builds — changing these won't bust cache) ─────
+# mycpp is built with conda's GCC 14; needs its libstdc++ (CXXABI_1.3.15) at runtime
+ENV LD_LIBRARY_PATH=/opt/conda/envs/foundationpose/lib:$LD_LIBRARY_PATH
 ENV OPENCV_IO_ENABLE_OPENEXR=1
 ENV SHELL=/bin/bash
 RUN ln -sf /bin/bash /bin/sh
