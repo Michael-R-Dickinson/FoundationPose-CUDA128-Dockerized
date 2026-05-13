@@ -8,13 +8,24 @@
 
 
 import os, sys, time,torch,pickle,trimesh,itertools,pdb,zipfile,datetime,imageio,gzip,logging,joblib,importlib,uuid,signal,multiprocessing,psutil,subprocess,tarfile,scipy,argparse
-from pytorch3d.transforms import so3_log_map,so3_exp_map,se3_exp_map,se3_log_map,matrix_to_axis_angle,matrix_to_euler_angles,euler_angles_to_matrix, rotation_6d_to_matrix
-from pytorch3d.renderer import FoVPerspectiveCameras, PerspectiveCameras, look_at_view_transform, look_at_rotation, RasterizationSettings, MeshRenderer, MeshRasterizer, BlendParams, SoftSilhouetteShader, HardPhongShader, PointLights, TexturesVertex
-from pytorch3d.renderer.mesh.rasterize_meshes import barycentric_coordinates
-from pytorch3d.renderer.mesh.shader import SoftDepthShader, HardFlatShader
-from pytorch3d.renderer.mesh.textures import Textures
-from pytorch3d.structures import Meshes
+import kornia.geometry.conversions as _kgc
 from scipy.interpolate import griddata
+
+def so3_exp_map(log_rotation):
+    """Map axis-angle log rotation to (B,3,3) rotation matrix."""
+    return _kgc.angle_axis_to_rotation_matrix(log_rotation)[..., :3, :3]
+
+def rotation_6d_to_matrix(d6):
+    """Convert 6D rotation representation to (B,3,3) rotation matrix."""
+    return _kgc.rotation_6d_to_rotation_matrix(d6)
+
+def se3_exp_map(log_transform):
+    """Map [trans(3), axis_angle(3)] to (B,4,4) SE3 homogeneous matrix."""
+    trans = log_transform[..., :3]
+    rot_aa = log_transform[..., 3:6]
+    T = _kgc.angle_axis_to_rotation_matrix(rot_aa).clone()
+    T[..., :3, 3] = trans
+    return T
 import nvdiffrast.torch as dr
 import torch.nn.functional as F
 import torchvision
